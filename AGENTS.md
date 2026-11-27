@@ -39,7 +39,7 @@ All seven phases are implemented, plus the meta-cycle engine, reasoning lenses, 
 
 ```
 acf/
-├── CLAUDE.md                      # This file
+├── AGENTS.md                      # This file
 ├── acf-contract.yaml              # Semantic contract (spec)
 ├── creative-state.schema.json     # JSON Schema
 ├── package.json
