@@ -30,7 +30,13 @@ import { runPhase5 } from "./phases/phase5-polish.js";
 import { runPhase6 } from "./phases/phase6-deliver.js";
 import { runPhase7 } from "./phases/phase7-learn.js";
 import { runMetaCycle, checkAndRunMetaCycle } from "./engine/meta-cycle.js";
-import { createLLM, type ProviderName } from "./adapters/llm/registry.js";
+import {
+  createLLM,
+  isProviderName,
+  PROVIDER_ENV,
+  PROVIDER_NAMES,
+  type ProviderName,
+} from "./adapters/llm/registry.js";
 import { createCliUIAdapter } from "./adapters/ui/cli-inquirer.js";
 import { createFilesystemStore } from "./adapters/storage/filesystem.js";
 import type { PhaseDeps } from "./adapters/deps.js";
@@ -90,20 +96,26 @@ function setupLogFile(logPath: string): void {
 // ── Adapter wiring ────────────────────────────────────────────────────────────
 
 function buildDeps(): PhaseDeps {
-  const provider = (process.env.LLM_PROVIDER ?? "anthropic") as ProviderName;
-  const apiKey =
-    provider === "anthropic"
-      ? process.env.ANTHROPIC_API_KEY
-      : process.env.MISTRAL_API_KEY;
+  const rawProvider = process.env.LLM_PROVIDER ?? "anthropic";
+  if (!isProviderName(rawProvider)) {
+    console.error(
+      chalk.red(
+        `  Unknown LLM provider "${rawProvider}". Valid: ${PROVIDER_NAMES.join(", ")}.\n`
+      )
+    );
+    process.exit(1);
+  }
+  const provider: ProviderName = rawProvider;
+  const envName = PROVIDER_ENV[provider];
+  const apiKey = process.env[envName];
 
   if (!apiKey) {
-    const envName = provider === "anthropic" ? "ANTHROPIC_API_KEY" : "MISTRAL_API_KEY";
     console.error(chalk.red(`  Missing ${envName}. Set it via --api-key or environment variable.\n`));
     process.exit(1);
   }
 
   return {
-    llm: createLLM({ provider, apiKey }),
+    llm: createLLM({ provider, apiKey, model: process.env.LLM_MODEL || undefined }),
     ui: createCliUIAdapter(),
     store: createFilesystemStore(),
   };
@@ -181,8 +193,13 @@ program
   .version("0.1.0")
   .option("--log", "write a plain-text transcript of this session to acf-session.log")
   .option("--log-file <path>", "write a plain-text transcript to a specific file")
-  .option("--llm-provider <provider>", "LLM provider to use (mistral or anthropic)", "anthropic")
+  .option(
+    "--llm-provider <provider>",
+    `LLM provider to use (${PROVIDER_NAMES.join(", ")})`,
+    "anthropic"
+  )
   .option("--api-key <key>", "API key for the selected LLM provider")
+  .option("--model <name>", "Override the provider's default model")
   .hook("preAction", (thisCommand) => {
     const opts = thisCommand.opts();
     if (opts.logFile) {
@@ -190,15 +207,22 @@ program
     } else if (opts.log) {
       setupLogFile("acf-session.log");
     }
-    if (opts.llmProvider) {
+
+    // Only let the CLI flag win when it was actually passed. commander applies
+    // the "anthropic" default to every invocation, which would otherwise
+    // clobber a user's `LLM_PROVIDER` environment variable.
+    const providerFromCli =
+      thisCommand.getOptionValueSource("llmProvider") === "cli";
+    if (providerFromCli) {
       process.env.LLM_PROVIDER = opts.llmProvider;
     }
-    if (opts.apiKey) {
-      if (opts.llmProvider === "mistral") {
-        process.env.MISTRAL_API_KEY = opts.apiKey;
-      } else if (opts.llmProvider === "anthropic") {
-        process.env.ANTHROPIC_API_KEY = opts.apiKey;
-      }
+
+    const provider = (process.env.LLM_PROVIDER ?? "anthropic") as string;
+    if (opts.apiKey && isProviderName(provider)) {
+      process.env[PROVIDER_ENV[provider]] = opts.apiKey;
+    }
+    if (opts.model) {
+      process.env.LLM_MODEL = opts.model;
     }
   });
 

@@ -8,6 +8,8 @@ export interface CallOpts {
   maxTokens: number;
   timeoutMs?: number;
   temperature?: number;
+  // Set by callJson(); providers that support a native JSON mode may use it.
+  json?: boolean;
 }
 
 export interface LLMAdapter {
@@ -40,7 +42,7 @@ export function buildLLMAdapter(args: BuildAdapterArgs): LLMAdapter {
     maxOutputTokens: args.maxOutputTokens,
     call,
     async callJson<T>(system: string, user: string, opts: CallOpts): Promise<T> {
-      const raw = await call(system, user, opts);
+      const raw = await call(system, user, { ...opts, json: true });
       const jsonStr = extractJson(raw);
       try {
         return JSON.parse(jsonStr) as T;
@@ -52,25 +54,48 @@ export function buildLLMAdapter(args: BuildAdapterArgs): LLMAdapter {
 }
 
 export function extractJson(raw: string): string {
+  const text = raw.trim();
+
   // 1. Whole response is valid JSON
-  try { JSON.parse(raw.trim()); return raw.trim(); } catch { /* continue */ }
+  if (isValidJson(text)) return text;
 
-  // 2. Balanced-bracket scan from first opener
-  const curly = raw.indexOf("{");
-  const square = raw.indexOf("[");
-  const firstCurly = curly === -1 ? Infinity : curly;
-  const firstSquare = square === -1 ? Infinity : square;
-  const opener = firstSquare < firstCurly ? "[" : "{";
+  // 2. Strip markdown code fences (```json ... ```) if present
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) {
+    const inner = fenced[1].trim();
+    if (isValidJson(inner)) return inner;
+  }
+
+  // 3. Balanced-bracket scan from the first opener. We try every candidate
+  //    opener (not just the first) because prose can contain stray brackets
+  //    before the real payload, and we return the first *valid* JSON value.
+  for (let start = 0; start < text.length; start++) {
+    const ch = text[start];
+    if (ch !== "{" && ch !== "[") continue;
+    const candidate = scanBalanced(text, start);
+    if (candidate !== null && isValidJson(candidate)) return candidate;
+  }
+
+  // 4. Fallback: return the original text so the caller's JSON.parse throws
+  //    with the full raw response for debugging.
+  return text;
+}
+
+function isValidJson(s: string): boolean {
+  try { JSON.parse(s); return true; } catch { return false; }
+}
+
+// Returns the balanced substring starting at `start` (an opener), or null if
+// the brackets never balance (e.g. truncated output).
+function scanBalanced(text: string, start: number): string | null {
+  const opener = text[start];
   const closer = opener === "{" ? "}" : "]";
-  const start = Math.min(firstCurly, firstSquare);
-  if (start === Infinity) return raw.trim();
-
   let depth = 0;
   let inString = false;
   let escape = false;
 
-  for (let i = start; i < raw.length; i++) {
-    const ch = raw[i];
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
     if (escape) { escape = false; continue; }
     if (ch === "\\" && inString) { escape = true; continue; }
     if (ch === '"') { inString = !inString; continue; }
@@ -78,9 +103,9 @@ export function extractJson(raw: string): string {
     if (ch === opener) depth++;
     if (ch === closer) {
       depth--;
-      if (depth === 0) return raw.slice(start, i + 1);
+      if (depth === 0) return text.slice(start, i + 1);
     }
   }
 
-  return raw.trim();
+  return null;
 }

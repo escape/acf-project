@@ -8,7 +8,7 @@ The tool should feel like working with a sharp creative director who won't let y
 
 ## How It Works
 
-You provide a creative brief. ACF walks you through seven phases, using Mistral or Claude at each step:
+You provide a creative brief. ACF walks you through seven phases, using Claude, Mistral, or DeepSeek at each step:
 
 | Phase | Name | What happens |
 |---|---|---|
@@ -34,11 +34,18 @@ When triggered, it runs a **thesis → antithesis → synthesis** cycle and prop
 ## Prerequisites
 
 - Node.js 18+
-- **Either** an [Anthropic API key](https://console.anthropic.com/) **or** a [Mistral API key](https://console.mistral.ai/)
+- An API key for **one** of: [Anthropic](https://console.anthropic.com/), [Mistral](https://console.mistral.ai/), or [DeepSeek](https://platform.deepseek.com/)
 
-The ACF now supports both LLM providers:
-- **Anthropic (Claude)** - Default provider, excellent for complex reasoning
-- **Mistral** - Fast, cost-effective alternative with great creative capabilities
+ACF supports three LLM providers:
+
+| Provider | `LLM_PROVIDER` | API key variable | Default model |
+|---|---|---|---|
+| **Anthropic (Claude)** | `anthropic` (default) | `ANTHROPIC_API_KEY` | `claude-haiku-4-5-20251001` |
+| **Mistral** | `mistral` | `MISTRAL_API_KEY` | `mistral-large-latest` |
+| **DeepSeek** | `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
+
+Select a provider with the `LLM_PROVIDER` environment variable or the `--llm-provider` flag.
+Override the model with `--model` or `LLM_MODEL`.
 
 ---
 
@@ -57,20 +64,21 @@ Set your API key:
 export ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-### Using Mistral API
-
-ACF now supports Mistral as an alternative to Anthropic:
+### Using Mistral or DeepSeek
 
 ```bash
-# Set Mistral as the provider
+# Mistral
 export LLM_PROVIDER=mistral
 export MISTRAL_API_KEY=your_mistral_key_here
+node dist/index.js new
 
-# Run ACF with Mistral
+# DeepSeek
+export LLM_PROVIDER=deepseek
+export DEEPSEEK_API_KEY=your_deepseek_key_here
 node dist/index.js new
 ```
 
-See [MISTRAL.md](MISTRAL.md) for detailed setup and usage instructions.
+See [MISTRAL.md](MISTRAL.md) and [DEEPSEEK.md](DEEPSEEK.md) for detailed setup and usage instructions.
 
 ---
 
@@ -150,9 +158,17 @@ src/
 │   ├── meta-cycle.ts          # Hegelian meta-cycle (thesis → antithesis → synthesis)
 │   ├── tension-detector.ts    # Heuristic trigger detection (Jaccard similarity)
 │   └── prompts.ts             # All LLM prompt templates
+├── adapters/
+│   ├── deps.ts                # PhaseDeps bundle (llm + ui + store)
+│   ├── llm/
+│   │   ├── adapter.ts         # LLMAdapter interface, callJson, JSON extraction
+│   │   ├── registry.ts        # Provider registry (anthropic | mistral | deepseek)
+│   │   ├── anthropic.ts       # Anthropic SDK adapter
+│   │   ├── mistral.ts         # Mistral SDK adapter
+│   │   └── deepseek.ts        # DeepSeek adapter (OpenAI-compatible, raw fetch)
+│   ├── ui/                    # Terminal UI adapter (inquirer)
+│   └── storage/               # Filesystem state store
 └── utils/
-    ├── llm.ts                 # Multi-provider LLM wrapper (Anthropic/Mistral)
-    ├── llm-mistral.ts         # Mistral SDK integration
     └── exit-criteria.ts       # Phase transition validation
 ```
 
@@ -175,7 +191,7 @@ Each project maintains a `lenses[]` array in its state. Lenses are of two types:
 
 ### LLM usage
 
-Anthropic calls use `claude-haiku-4-5-20251001`. Mistral calls use `mistral-large-latest`. A typical full run (phases 1–7, one meta-cycle) uses roughly:
+Anthropic calls use `claude-haiku-4-5-20251001`, Mistral uses `mistral-large-latest`, and DeepSeek uses `deepseek-chat`. A typical full run (phases 1–7, one meta-cycle) uses roughly:
 
 - **12–20 API calls**
 - **~40,000–60,000 input tokens**

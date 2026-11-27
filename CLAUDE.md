@@ -30,7 +30,7 @@ All seven phases are implemented, plus the meta-cycle engine, reasoning lenses, 
 
 - **Language**: TypeScript (Node.js)
 - **Interface**: CLI with interactive prompts (`inquirer`, `commander`)
-- **LLM calls**: Multi-provider wrapper supporting Anthropic (`@anthropic-ai/sdk` ≥0.96) and Mistral (`@mistralai/mistralai` ≥2.2). Default model: `claude-haiku-4-5-20251001`. Provider selected via `LLM_PROVIDER` env var or `--llm-provider` CLI flag.
+- **LLM calls**: Provider adapters behind a shared `LLMAdapter` interface (`src/adapters/llm/`). Supports Anthropic (`@anthropic-ai/sdk` ≥0.96), Mistral (`@mistralai/mistralai` ≥2.2), and DeepSeek (OpenAI-compatible, raw `fetch`, no SDK). Default model: `claude-haiku-4-5-20251001`. Provider selected via `LLM_PROVIDER` env var or `--llm-provider` CLI flag; model via `LLM_MODEL` or `--model`.
 - **State**: Local filesystem. Save state as JSON files in a `./projects/` directory.
 - **No database**: In-memory state. No vector DB, no containers.
 - **No web UI**: CLI only.
@@ -61,10 +61,19 @@ acf/
 │   │   ├── meta-cycle.ts          # Hegelian meta-cycle logic
 │   │   ├── tension-detector.ts    # Detects stagnation, drift, groupthink
 │   │   └── prompts.ts             # All LLM prompt templates
+│   ├── adapters/
+│   │   ├── deps.ts                # PhaseDeps bundle (llm + ui + store)
+│   │   ├── llm/
+│   │   │   ├── adapter.ts         # LLMAdapter interface, callJson, JSON extraction
+│   │   │   ├── registry.ts        # Provider registry (anthropic | mistral | deepseek)
+│   │   │   ├── anthropic.ts       # Anthropic SDK adapter
+│   │   │   ├── mistral.ts         # Mistral SDK adapter
+│   │   │   └── deepseek.ts        # DeepSeek adapter (OpenAI-compatible, raw fetch)
+│   │   ├── ui/                    # Terminal UI adapter (inquirer)
+│   │   └── storage/               # Filesystem state store
 │   └── utils/
-│       ├── llm.ts                 # Multi-provider LLM wrapper (Anthropic/Mistral)
-│       ├── llm-mistral.ts         # Mistral SDK integration
 │       └── exit-criteria.ts       # Phase transition validation
+├── test/                          # node:test smoke tests (npm test)
 └── projects/                      # Saved project states + pattern-library.json (gitignored)
 ```
 
@@ -124,7 +133,7 @@ Accept synthesis? [y/n/edit]
 - `acf lenses <project-id>` — List active lenses and assumptions
 - `acf drop-lens <project-id> <lens-id>` — Deactivate a lens or assumption
 
-Global flags: `--llm-provider <anthropic|mistral>`, `--api-key <key>`, `--log`, `--log-file <path>`.
+Global flags: `--llm-provider <anthropic|mistral|deepseek>`, `--api-key <key>`, `--model <name>`, `--log`, `--log-file <path>`.
 
 ## What Good Looks Like
 

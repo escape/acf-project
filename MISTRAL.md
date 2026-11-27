@@ -1,12 +1,12 @@
 # Using ACF with Mistral API
 
-The Adaptive Creative Framework now supports both Anthropic (Claude) and Mistral APIs!
+ACF supports Mistral alongside Anthropic (Claude) and DeepSeek.
 
 ## 🔧 Setup
 
-### 1. Install Mistral SDK
+### 1. Install the Mistral SDK
 
-The Mistral SDK is already included in the dependencies, but if you need to install it manually:
+The Mistral SDK is already a dependency. If you need to install it manually:
 
 ```bash
 npm install @mistralai/mistralai
@@ -14,19 +14,23 @@ npm install @mistralai/mistralai
 
 ### 2. Set your Mistral API key
 
-Create a `.env` file in the project root:
-
-```bash
-echo "MISTRAL_API_KEY=your_api_key_here" > .env
-```
-
-### 3. Configure the LLM provider
-
-Set the `LLM_PROVIDER` environment variable to use Mistral:
+ACF does **not** load `.env` files. Export the variables in your shell:
 
 ```bash
 export LLM_PROVIDER=mistral
 export MISTRAL_API_KEY=your_api_key_here
+```
+
+Or pass them inline:
+
+```bash
+LLM_PROVIDER=mistral MISTRAL_API_KEY=your_key_here node dist/index.js new
+```
+
+Or via CLI flags:
+
+```bash
+node dist/index.js new --llm-provider mistral --api-key your_key_here
 ```
 
 ## 🚀 Usage
@@ -45,37 +49,44 @@ ANTHROPIC_API_KEY=your_key_here node dist/index.js new
 
 ## 📊 Model Comparison
 
-| Provider | Model | Context Window | Strengths |
-|----------|-------|----------------|-----------|
-| **Anthropic** | claude-sonnet-4-20250514 | 200K tokens | Excellent reasoning, structured output |
-| **Mistral** | mistral-large-latest | 32K tokens | Fast, cost-effective, creative |
+| Provider | Default model | Context window | Strengths |
+|----------|---------------|----------------|-----------|
+| **Anthropic** | `claude-haiku-4-5-20251001` | 200K tokens | Excellent reasoning, structured output |
+| **Mistral** | `mistral-large-latest` | 128K tokens | Fast, cost-effective, creative |
+| **DeepSeek** | `deepseek-chat` | 64K tokens | Very low cost, strong JSON output |
+
+Override the model with `--model` or `LLM_MODEL`:
+
+```bash
+node dist/index.js new --llm-provider mistral --model mistral-medium-latest
+```
 
 ## 🔄 Switching Between Providers
 
-The system automatically detects which provider to use based on the `LLM_PROVIDER` environment variable:
+The provider is chosen from the `LLM_PROVIDER` environment variable:
 
-- `LLM_PROVIDER=anthropic` (default) - Uses Claude
-- `LLM_PROVIDER=mistral` - Uses Mistral
+- `LLM_PROVIDER=anthropic` (default) — Claude
+- `LLM_PROVIDER=mistral` — Mistral
+- `LLM_PROVIDER=deepseek` — DeepSeek
+
+The `--llm-provider` flag overrides `LLM_PROVIDER` only when passed explicitly.
 
 ## 🛠️ Customization
 
-You can customize the Mistral model by editing `src/utils/llm-mistral.ts`:
-
-```typescript
-const MODEL = "mistral-large-latest"; // Change to "mistral-small", "mistral-medium", etc.
-const TEMPERATURE = 0.7; // Adjust creativity level
-```
+The Mistral adapter lives in `src/adapters/llm/mistral.ts`. The default model is
+`mistral-large-latest`; change it there or pass `--model` at runtime.
 
 ## 🎯 Benefits of Mistral Integration
 
 1. **Cost-effective alternative** to Anthropic
 2. **Fast response times** for iterative creative work
 3. **Easy switching** between providers
-4. **Same interface** - all existing commands work identically
+4. **Same interface** — all existing commands work identically
 5. **Future-proof** architecture for adding more providers
 
 ## ⚠️ Notes
 
-- Mistral's JSON parsing is slightly different from Claude's, but the system handles both formats
-- Some prompts may need minor adjustments for optimal results with Mistral
-- Always test with your specific use case before production use
+- Mistral's JSON parsing is slightly different from Claude's, but the shared
+  `extractJson()` helper handles both formats.
+- Some prompts may need minor adjustments for optimal results with Mistral.
+- Always test with your specific use case before production use.

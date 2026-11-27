@@ -15,6 +15,8 @@
     "cli",
     "ai",
     "anthropic",
+    "mistral",
+    "deepseek",
     "dialectical",
     "hegelian",
     "creative-ops"
@@ -30,7 +32,8 @@
     "build": "tsc",
     "postbuild": "chmod +x dist/index.js",
     "start": "node dist/index.js",
-    "dev": "tsx src/index.ts"
+    "dev": "tsx src/index.ts",
+    "test": "tsx --test test/*.test.ts"
   },
   "files": [
     "dist/",
