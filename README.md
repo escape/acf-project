@@ -8,7 +8,7 @@ The tool should feel like working with a sharp creative director who won't let y
 
 ## How It Works
 
-You provide a creative brief. ACF walks you through seven phases, using Claude, Mistral, or DeepSeek at each step:
+You provide a creative brief. ACF walks you through seven phases, using DeepSeek, Mistral or Anthropic at each step:
 
 | Phase | Name | What happens |
 |---|---|---|
@@ -34,7 +34,7 @@ When triggered, it runs a **thesis → antithesis → synthesis** cycle and prop
 ## Prerequisites
 
 - Node.js 18+
-- An API key for **one** of: [Anthropic](https://console.anthropic.com/), [Mistral](https://console.mistral.ai/), or [DeepSeek](https://platform.deepseek.com/)
+- An API key for **one** of: [DeepSeek](https://platform.deepseek.com/), [Mistral](https://console.mistral.ai/), or [Anthropic](https://console.anthropic.com/).
 
 ACF supports three LLM providers:
 
