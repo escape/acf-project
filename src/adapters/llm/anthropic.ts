@@ -12,7 +12,10 @@ export interface AnthropicConfig {
   retries?: number;
 }
 
-const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
+// Anthropic's undated alias tracks the current Haiku snapshot.
+// Validated end-to-end on claude-haiku-4-5-20251001 — pin that dated snapshot
+// with --model or LLM_MODEL if this alias ever stops resolving.
+const DEFAULT_MODEL = "claude-haiku-5-5";
 const MAX_OUTPUT_TOKENS = 64000;
 
 export function createAnthropicAdapter(config: AnthropicConfig): LLMAdapter {

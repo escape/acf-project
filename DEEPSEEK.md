@@ -78,7 +78,7 @@ LLM_MODEL=deepseek-reasoner node dist/index.js new
 |---|---|---|
 | `deepseek` (default) | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `mistral` | `MISTRAL_API_KEY` | `mistral-large-latest` |
-| `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-4-5-20251001` |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
 
 The `--llm-provider` flag overrides `LLM_PROVIDER` only when it is passed explicitly;
 otherwise the environment variable wins.

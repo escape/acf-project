@@ -14,7 +14,7 @@ export interface CallOpts {
 
 export interface LLMAdapter {
   readonly name: string;          // e.g. "anthropic"
-  readonly model: string;         // e.g. "claude-haiku-4-5-20251001"
+  readonly model: string;         // e.g. "claude-haiku-5-5"
   readonly maxOutputTokens: number;
   call(systemPrompt: string, userPrompt: string, opts: CallOpts): Promise<string>;
   callJson<T>(systemPrompt: string, userPrompt: string, opts: CallOpts): Promise<T>;

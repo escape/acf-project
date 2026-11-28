@@ -42,7 +42,7 @@ ACF supports three LLM providers:
 |---|---|---|---|
 | **DeepSeek** | `deepseek` (default) | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | **Mistral** | `mistral` | `MISTRAL_API_KEY` | `mistral-large-latest` |
-| **Anthropic (Claude)** | `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-4-5-20251001` |
+| **Anthropic (Claude)** | `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
 
 Select a provider with the `LLM_PROVIDER` environment variable or the `--llm-provider` flag.
 Override the model with `--model` or `LLM_MODEL`.
@@ -191,12 +191,12 @@ Each project maintains a `lenses[]` array in its state. Lenses are of two types:
 
 ### LLM usage
 
-DeepSeek calls use `deepseek-chat`, Mistral uses `mistral-large-latest`, and Anthropic uses `claude-haiku-4-5-20251001`. A typical full run (phases 1–7, one meta-cycle) uses roughly:
+DeepSeek calls use `deepseek-chat`, Mistral uses `mistral-large-latest`, and Anthropic uses `claude-haiku-5-5`. A typical full run (phases 1–7, one meta-cycle) uses roughly:
 
 - **12–20 API calls**
 - **~40,000–60,000 input tokens**
 - **~15,000–25,000 output tokens** (Phase 4 and 5 emit substantial markdown artifacts within capped word budgets)
-- **~$0.10–0.20 USD** on Anthropic Haiku 4.5
+- **~$0.10–0.20 USD** on Anthropic Haiku (measured on `claude-haiku-4-5-20251001`)
 
 Output budgets are intentionally generous (16K cap on Phase 4/5) so long-form artifacts don't truncate; you only pay for tokens actually generated. Stagnation and drift detection use heuristic lexical similarity (Jaccard) — no extra API calls.
 

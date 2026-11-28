@@ -53,7 +53,7 @@ LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=your_key_here node dist/index.js new
 |----------|---------------|----------------|-----------|
 | **DeepSeek** (default) | `deepseek-chat` | 64K tokens | Very low cost, strong JSON output |
 | **Mistral** | `mistral-large-latest` | 128K tokens | Fast, cost-effective, creative |
-| **Anthropic** | `claude-haiku-4-5-20251001` | 200K tokens | Excellent reasoning, structured output |
+| **Anthropic** | `claude-haiku-5-5` | 200K tokens | Excellent reasoning, structured output |
 
 Override the model with `--model` or `LLM_MODEL`:
 

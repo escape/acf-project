@@ -41,8 +41,8 @@ node dist/index.js new --llm-provider anthropic --api-key sk-ant-...
 
 ## Models
 
-The default is `claude-haiku-4-5-20251001` — fast, cheap, and good enough for all
-seven phases. Any Claude model works via `--model` or `LLM_MODEL`:
+The default is `claude-haiku-5-5` — fast, cheap, and good enough for all seven
+phases. Any Claude model works via `--model` or `LLM_MODEL`:
 
 ```bash
 node dist/index.js new --llm-provider anthropic --model <claude-model-id>
@@ -50,11 +50,18 @@ node dist/index.js new --llm-provider anthropic --model <claude-model-id>
 LLM_MODEL=<claude-model-id> node dist/index.js new
 ```
 
+> **Tested on `claude-haiku-4-5-20251001`.** That was the default when the seven
+> phases were last exercised end-to-end. The current default is the undated
+> `claude-haiku-5-5` alias, which tracks the latest Haiku snapshot. If you want
+> the exact configuration that was verified, pin the dated ID:
+> `--model claude-haiku-4-5-20251001`.
+
 ## How the adapter behaves
 
 - **SDK:** `client.messages.create()` — a system prompt plus a single user message.
-- **Output cap:** 64,000 tokens. ACF's Phase 4/5 prompts ask for 16K, so they pass
-  through unclamped (unlike DeepSeek, which is capped at 8K).
+- **Output cap:** the adapter clamps requests to 64,000 tokens. ACF's Phase 4/5
+  prompts ask for 16K, so they pass through unclamped (unlike DeepSeek, which is
+  capped at 8K) and stay comfortably inside the model's output limit.
 - **JSON mode:** none. Anthropic has no `response_format` equivalent, so structured
   phases rely on the prompt plus the shared `extractJson()` helper, which strips
   markdown fences and surrounding prose.
@@ -69,7 +76,7 @@ LLM_MODEL=<claude-model-id> node dist/index.js new
 |---|---|---|
 | `deepseek` (default) | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `mistral` | `MISTRAL_API_KEY` | `mistral-large-latest` |
-| `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-4-5-20251001` |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
 
 The `--llm-provider` flag overrides `LLM_PROVIDER` only when it is passed explicitly;
 otherwise the environment variable wins.
@@ -78,6 +85,7 @@ otherwise the environment variable wins.
 
 - Claude follows the tight output contracts in `AGENTS.md` closely, so JSON phases
   rarely need recovery — but `extractJson()` handles fences and prose if one drifts.
-- A full seven-phase run costs roughly **$0.10–0.20 USD** on Haiku 4.5.
+- A full seven-phase run costs roughly **$0.10–0.20 USD** (measured on
+  `claude-haiku-4-5-20251001`).
 - Reasoning lenses (`acf lens`) are injected as system-prompt prefixes; Claude
   adopts them more literally than the other providers.
