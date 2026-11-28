@@ -1,5 +1,10 @@
 import { Mistral } from "@mistralai/mistralai";
-import { buildLLMAdapter, type CallOpts, type LLMAdapter } from "./adapter.js";
+import {
+  buildLLMAdapter,
+  withRetry,
+  type CallOpts,
+  type LLMAdapter,
+} from "./adapter.js";
 
 export interface MistralConfig {
   apiKey: string;
@@ -11,26 +16,13 @@ const DEFAULT_MODEL = "mistral-large-latest";
 const MAX_OUTPUT_TOKENS = 8192;
 
 export function createMistralAdapter(config: MistralConfig): LLMAdapter {
+  // The Mistral SDK does not expose a retry-count option, so withRetry() is the
+  // only retry loop in play here.
   const client = new Mistral({ apiKey: config.apiKey });
   const model = config.model ?? DEFAULT_MODEL;
-  const maxRetries = config.retries ?? 3;
 
-  const call = async (system: string, user: string, opts: CallOpts): Promise<string> => {
-    let attempt = 0;
-    let lastError: unknown;
-    while (attempt < maxRetries) {
-      try {
-        return await callOnce(system, user, opts);
-      } catch (err) {
-        lastError = err;
-        attempt++;
-        if (attempt < maxRetries) {
-          await new Promise((r) => setTimeout(r, 1000 * attempt));
-        }
-      }
-    }
-    throw lastError instanceof Error ? lastError : new Error("Mistral call failed after retries");
-  };
+  const call = (system: string, user: string, opts: CallOpts): Promise<string> =>
+    withRetry(() => callOnce(system, user, opts), { maxRetries: config.retries });
 
   const callOnce = async (system: string, user: string, opts: CallOpts): Promise<string> => {
     const response = await client.chat.complete(

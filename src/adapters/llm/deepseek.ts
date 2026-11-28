@@ -10,7 +10,12 @@
 //   actually mentions "json" — DeepSeek rejects the request otherwise.
 // - Output is capped at 8K tokens; buildLLMAdapter clamps larger requests.
 
-import { buildLLMAdapter, type CallOpts, type LLMAdapter } from "./adapter.js";
+import {
+  buildLLMAdapter,
+  withRetry,
+  type CallOpts,
+  type LLMAdapter,
+} from "./adapter.js";
 
 export interface DeepSeekConfig {
   apiKey: string;
@@ -38,10 +43,12 @@ interface ChatCompletionResponse {
 export function createDeepSeekAdapter(config: DeepSeekConfig): LLMAdapter {
   const model = config.model ?? DEFAULT_MODEL;
   const baseUrl = (config.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
-  const maxRetries = config.retries ?? 3;
   const defaultTimeout = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-  const call = async (system: string, user: string, opts: CallOpts): Promise<string> => {
+  const call = (system: string, user: string, opts: CallOpts): Promise<string> =>
+    withRetry(() => callOnce(system, user, opts), { maxRetries: config.retries });
+
+  const callOnce = async (system: string, user: string, opts: CallOpts): Promise<string> => {
     const wantsJson =
       opts.json === true && /json/i.test(`${system}\n${user}`);
 
@@ -56,53 +63,34 @@ export function createDeepSeekAdapter(config: DeepSeekConfig): LLMAdapter {
     if (opts.temperature !== undefined) body.temperature = opts.temperature;
     if (wantsJson) body.response_format = { type: "json_object" };
 
-    let attempt = 0;
-    let lastError: unknown;
+    const response = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${config.apiKey}`,
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(opts.timeoutMs ?? defaultTimeout),
+    });
 
-    while (attempt < maxRetries) {
-      try {
-        const response = await fetch(`${baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${config.apiKey}`,
-          },
-          body: JSON.stringify(body),
-          signal: AbortSignal.timeout(opts.timeoutMs ?? defaultTimeout),
-        });
-
-        if (!response.ok) {
-          const text = await response.text().catch(() => "");
-          const err = new Error(
-            `DeepSeek API error ${response.status}: ${text.slice(0, 500)}`
-          );
-          // 402 = insufficient balance, 400/401/403/404 = caller errors: don't retry.
-          const retryable = response.status === 429 || response.status >= 500;
-          if (!retryable) throw Object.assign(err, { fatal: true });
-          throw err;
-        }
-
-        const data = (await response.json()) as ChatCompletionResponse;
-        const choice = data.choices?.[0];
-        const content = choice?.message?.content;
-
-        if (content === undefined || content === null) {
-          throw new Error("No content in DeepSeek API response");
-        }
-        return content;
-      } catch (err) {
-        lastError = err;
-        if ((err as { fatal?: boolean }).fatal) break;
-        attempt++;
-        if (attempt < maxRetries) {
-          await new Promise((r) => setTimeout(r, 1000 * attempt));
-        }
-      }
+    if (!response.ok) {
+      const text = await response.text().catch(() => "");
+      // Attach `status` so the shared retry policy can classify the failure:
+      // 429/5xx retry, 4xx (401 bad key, 402 no balance, 400 bad request) fail fast.
+      throw Object.assign(
+        new Error(`DeepSeek API error ${response.status}: ${text.slice(0, 500)}`),
+        { status: response.status }
+      );
     }
 
-    throw lastError instanceof Error
-      ? lastError
-      : new Error("DeepSeek call failed after retries");
+    const data = (await response.json()) as ChatCompletionResponse;
+    const choice = data.choices?.[0];
+    const content = choice?.message?.content;
+
+    if (content === undefined || content === null) {
+      throw new Error("No content in DeepSeek API response");
+    }
+    return content;
   };
 
   return buildLLMAdapter({

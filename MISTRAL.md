@@ -1,6 +1,6 @@
 # Using ACF with Mistral API
 
-ACF supports Mistral alongside Anthropic (Claude) and DeepSeek.
+ACF supports Mistral alongside DeepSeek (the default) and Anthropic (Claude).
 
 ## 🔧 Setup
 
@@ -41,19 +41,19 @@ node dist/index.js new --llm-provider mistral --api-key your_key_here
 LLM_PROVIDER=mistral MISTRAL_API_KEY=your_key_here node dist/index.js new
 ```
 
-### Using Anthropic (default)
+### Using Anthropic (Claude)
 
 ```bash
-ANTHROPIC_API_KEY=your_key_here node dist/index.js new
+LLM_PROVIDER=anthropic ANTHROPIC_API_KEY=your_key_here node dist/index.js new
 ```
 
 ## 📊 Model Comparison
 
 | Provider | Default model | Context window | Strengths |
 |----------|---------------|----------------|-----------|
-| **Anthropic** | `claude-haiku-4-5-20251001` | 200K tokens | Excellent reasoning, structured output |
+| **DeepSeek** (default) | `deepseek-chat` | 64K tokens | Very low cost, strong JSON output |
 | **Mistral** | `mistral-large-latest` | 128K tokens | Fast, cost-effective, creative |
-| **DeepSeek** | `deepseek-chat` | 64K tokens | Very low cost, strong JSON output |
+| **Anthropic** | `claude-haiku-4-5-20251001` | 200K tokens | Excellent reasoning, structured output |
 
 Override the model with `--model` or `LLM_MODEL`:
 
@@ -65,9 +65,9 @@ node dist/index.js new --llm-provider mistral --model mistral-medium-latest
 
 The provider is chosen from the `LLM_PROVIDER` environment variable:
 
-- `LLM_PROVIDER=anthropic` (default) — Claude
+- `LLM_PROVIDER=deepseek` (default) — DeepSeek
 - `LLM_PROVIDER=mistral` — Mistral
-- `LLM_PROVIDER=deepseek` — DeepSeek
+- `LLM_PROVIDER=anthropic` — Claude
 
 The `--llm-provider` flag overrides `LLM_PROVIDER` only when passed explicitly.
 

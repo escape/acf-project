@@ -40,9 +40,9 @@ ACF supports three LLM providers:
 
 | Provider | `LLM_PROVIDER` | API key variable | Default model |
 |---|---|---|---|
-| **Anthropic (Claude)** | `anthropic` (default) | `ANTHROPIC_API_KEY` | `claude-haiku-4-5-20251001` |
+| **DeepSeek** | `deepseek` (default) | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | **Mistral** | `mistral` | `MISTRAL_API_KEY` | `mistral-large-latest` |
-| **DeepSeek** | `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
+| **Anthropic (Claude)** | `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-4-5-20251001` |
 
 Select a provider with the `LLM_PROVIDER` environment variable or the `--llm-provider` flag.
 Override the model with `--model` or `LLM_MODEL`.
@@ -61,10 +61,10 @@ npm run build
 Set your API key:
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
+export DEEPSEEK_API_KEY=sk-...
 ```
 
-### Using Mistral or DeepSeek
+### Using Mistral or Anthropic
 
 ```bash
 # Mistral
@@ -72,9 +72,9 @@ export LLM_PROVIDER=mistral
 export MISTRAL_API_KEY=your_mistral_key_here
 node dist/index.js new
 
-# DeepSeek
-export LLM_PROVIDER=deepseek
-export DEEPSEEK_API_KEY=your_deepseek_key_here
+# Anthropic (Claude)
+export LLM_PROVIDER=anthropic
+export ANTHROPIC_API_KEY=sk-ant-...
 node dist/index.js new
 ```
 
@@ -191,7 +191,7 @@ Each project maintains a `lenses[]` array in its state. Lenses are of two types:
 
 ### LLM usage
 
-Anthropic calls use `claude-haiku-4-5-20251001`, Mistral uses `mistral-large-latest`, and DeepSeek uses `deepseek-chat`. A typical full run (phases 1–7, one meta-cycle) uses roughly:
+DeepSeek calls use `deepseek-chat`, Mistral uses `mistral-large-latest`, and Anthropic uses `claude-haiku-4-5-20251001`. A typical full run (phases 1–7, one meta-cycle) uses roughly:
 
 - **12–20 API calls**
 - **~40,000–60,000 input tokens**

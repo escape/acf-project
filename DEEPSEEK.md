@@ -1,6 +1,9 @@
 # Using ACF with DeepSeek
 
-ACF supports DeepSeek as a third LLM provider alongside Anthropic (Claude) and Mistral.
+ACF supports DeepSeek alongside Mistral and Anthropic (Claude).
+
+DeepSeek is the **default provider** — if `LLM_PROVIDER` is unset and no
+`--llm-provider` flag is passed, ACF talks to DeepSeek.
 
 DeepSeek exposes an OpenAI-compatible `chat/completions` endpoint, so the adapter
 talks to it over plain `fetch` — **no extra SDK dependency** is required.
@@ -65,15 +68,17 @@ LLM_MODEL=deepseek-reasoner node dist/index.js new
   ACF's prompts already say "JSON", so structured phases use native JSON mode.
 - **Retries:** 429 and 5xx responses are retried up to 3 times with backoff.
   4xx client errors (401 bad key, 402 insufficient balance, 400 bad request) fail fast.
+  This policy is shared by all three adapters — see `withRetry()` in
+  `src/adapters/llm/adapter.ts`.
 - **Timeouts:** 120s per request by default.
 
 ## Switching between providers
 
 | `LLM_PROVIDER` | API key variable | Default model |
 |---|---|---|
-| `anthropic` (default) | `ANTHROPIC_API_KEY` | `claude-haiku-4-5-20251001` |
+| `deepseek` (default) | `DEEPSEEK_API_KEY` | `deepseek-chat` |
 | `mistral` | `MISTRAL_API_KEY` | `mistral-large-latest` |
-| `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
+| `anthropic` | `ANTHROPIC_API_KEY` | `claude-haiku-4-5-20251001` |
 
 The `--llm-provider` flag overrides `LLM_PROVIDER` only when it is passed explicitly;
 otherwise the environment variable wins.

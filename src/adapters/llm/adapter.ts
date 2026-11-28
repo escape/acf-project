@@ -53,6 +53,61 @@ export function buildLLMAdapter(args: BuildAdapterArgs): LLMAdapter {
   };
 }
 
+// ── Retry policy ─────────────────────────────────────────────────────────────
+//
+// Shared by every provider so behaviour is identical across adapters.
+//
+// Retrying costs no tokens: a rejected request never reaches the model, so a
+// failed attempt bills nothing. We therefore retry anything that could plausibly
+// succeed on a second try — rate limits, server errors, network faults, timeouts
+// — and fail fast only on 4xx client errors, which are deterministic (a bad key
+// will still be a bad key three seconds later).
+
+export const DEFAULT_MAX_RETRIES = 3;
+
+export interface RetryOptions {
+  maxRetries?: number;
+  // Base delay in ms; attempt N waits baseDelayMs * N (1s, 2s, 3s…).
+  baseDelayMs?: number;
+}
+
+// Providers surface HTTP failures differently (SDK error classes, raw fetch
+// responses), so we probe for a numeric `status` rather than matching classes.
+export function isRetryableError(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status === "number") {
+    return status === 429 || status >= 500;
+  }
+  // No HTTP status: network failure, DNS error, timeout, malformed response.
+  return true;
+}
+
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  opts: RetryOptions = {}
+): Promise<T> {
+  const maxRetries = opts.maxRetries ?? DEFAULT_MAX_RETRIES;
+  const baseDelayMs = opts.baseDelayMs ?? 1000;
+
+  let attempt = 0;
+  let lastError: unknown;
+
+  while (attempt < maxRetries) {
+    try {
+      return await fn();
+    } catch (err) {
+      lastError = err;
+      if (!isRetryableError(err)) break;
+      attempt++;
+      if (attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, baseDelayMs * attempt));
+      }
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("LLM call failed after retries");
+}
+
 export function extractJson(raw: string): string {
   const text = raw.trim();
 

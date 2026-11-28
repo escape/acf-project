@@ -96,7 +96,7 @@ function setupLogFile(logPath: string): void {
 // ── Adapter wiring ────────────────────────────────────────────────────────────
 
 function buildDeps(): PhaseDeps {
-  const rawProvider = process.env.LLM_PROVIDER ?? "anthropic";
+  const rawProvider = process.env.LLM_PROVIDER ?? "deepseek";
   if (!isProviderName(rawProvider)) {
     console.error(
       chalk.red(
@@ -196,7 +196,7 @@ program
   .option(
     "--llm-provider <provider>",
     `LLM provider to use (${PROVIDER_NAMES.join(", ")})`,
-    "anthropic"
+    "deepseek"
   )
   .option("--api-key <key>", "API key for the selected LLM provider")
   .option("--model <name>", "Override the provider's default model")
@@ -209,7 +209,7 @@ program
     }
 
     // Only let the CLI flag win when it was actually passed. commander applies
-    // the "anthropic" default to every invocation, which would otherwise
+    // the "deepseek" default to every invocation, which would otherwise
     // clobber a user's `LLM_PROVIDER` environment variable.
     const providerFromCli =
       thisCommand.getOptionValueSource("llmProvider") === "cli";
@@ -217,7 +217,7 @@ program
       process.env.LLM_PROVIDER = opts.llmProvider;
     }
 
-    const provider = (process.env.LLM_PROVIDER ?? "anthropic") as string;
+    const provider = (process.env.LLM_PROVIDER ?? "deepseek") as string;
     if (opts.apiKey && isProviderName(provider)) {
       process.env[PROVIDER_ENV[provider]] = opts.apiKey;
     }
